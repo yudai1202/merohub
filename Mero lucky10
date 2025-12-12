@@ -1,0 +1,102 @@
+-- LocalScript (put in StarterGui)
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local rnd = Random.new()
+local function rand(a,b) return rnd:NextNumber(a,b) end
+
+local player = Players.LocalPlayer
+if not player then warn("Run in Play mode"); return end
+local playerGui = player:WaitForChild("PlayerGui")
+local requestEvent = ReplicatedStorage:FindFirstChild("RequestGacha")
+
+local screenGui = Instance.new("ScreenGui", playerGui)
+screenGui.Name = "LuckyGui"
+screenGui.ResetOnSpawn = false
+
+local frame = Instance.new("Frame", screenGui)
+frame.Name = "LuckyFrame"
+frame.AnchorPoint = Vector2.new(0,0)
+frame.Position = UDim2.new(0,0,0,0)
+frame.Size = UDim2.new(0.4,0,0.4,0)
+frame.BackgroundColor3 = Color3.fromRGB(20,120,215)
+frame.BorderSizePixel = 0
+frame.ClipsDescendants = true
+
+local small = Instance.new("TextLabel", frame)
+small.Name = "MeroLabel"
+small.AnchorPoint = Vector2.new(0,0)
+small.Position = UDim2.new(0,0,0,0)
+small.Size = UDim2.new(0.05,0,0.05,0)
+small.BackgroundTransparency = 1
+small.Text = "mero_luck"
+small.TextScaled = true
+small.TextColor3 = Color3.new(1,1,1)
+small.Font = Enum.Font.SourceSans
+
+local button = Instance.new("TextButton", frame)
+button.Name = "LuckyButton"
+button.AnchorPoint = Vector2.new(0.5,0.5)
+button.Position = UDim2.new(0.5,0,0.5,0)
+button.Size = UDim2.new(0.9,0,0.9,0)
+button.BackgroundColor3 = Color3.fromRGB(30,144,255)
+button.Text = "10x Lucky!"
+button.TextScaled = true
+button.TextWrapped = true
+button.Font = Enum.Font.SourceSansBold
+
+local clicking = false
+button.MouseButton1Click:Connect(function()
+	if clicking then return end
+	clicking = true
+	button.Text = "Requesting..."
+	if requestEvent then
+		pcall(function() requestEvent:FireServer() end)
+	end
+
+	-- Show permanent success (do not remove or revert)
+	local successLabel = Instance.new("TextLabel")
+	successLabel.Name = "SuccessLabel"
+	successLabel.AnchorPoint = Vector2.new(0.5,0.5)
+	successLabel.Position = UDim2.new(0.5, 0, 0.28, 0) -- slightly above center of the frame
+	successLabel.Size = UDim2.new(0.7, 0, 0.28, 0)
+	successLabel.BackgroundTransparency = 1
+	successLabel.Text = "Success!!"
+	successLabel.TextScaled = true
+	successLabel.TextColor3 = Color3.fromRGB(0, 255, 128)
+	successLabel.Font = Enum.Font.SourceSansBold
+	successLabel.ZIndex = 50
+	successLabel.Parent = frame
+
+	-- disable/hide button so UI stays in this state
+	button.Visible = false
+	button.Active = false
+	clicking = false
+end)
+
+-- (optional) small clover emitter, unchanged but kept short
+local maxClovers, alive = 30, 0
+local function spawnClover()
+	if alive>=maxClovers then return end
+	alive = alive + 1
+	local cl = Instance.new("TextLabel", frame)
+	local sx, sy = rand(0.03,0.065), rand(0.03,0.065)
+	local startX, startY = rand(0.08,0.92), rand(0.2,0.85)
+	cl.AnchorPoint = Vector2.new(0.5,0.5); cl.Position = UDim2.new(startX,0,startY,0)
+	cl.Size = UDim2.new(sx,0,sy,0); cl.BackgroundTransparency = 1; cl.Text = "☘"; cl.TextScaled = true
+	cl.TextColor3 = Color3.fromRGB(170,255,170); cl.Font = Enum.Font.SourceSansBold; cl.Rotation = rand(-30,30)
+	local life = rand(1.2,2.4)
+	local endX = math.clamp(startX + rand(-0.18,0.18), 0.05, 0.95)
+	local endY = math.clamp(startY - rand(0.12,0.6), -0.2, 0.95)
+	local goals = { Position = UDim2.new(endX,0,endY,0), Rotation = cl.Rotation + rand(-360,360), TextTransparency = 1 }
+	local t = TweenService:Create(cl, TweenInfo.new(life, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), goals)
+	t:Play()
+	t.Completed:Connect(function() if cl and cl.Parent then cl:Destroy() end; alive = alive - 1 end)
+end
+
+task.spawn(function()
+	while screenGui.Parent do
+		spawnClover()
+		task.wait(rand(0.03,0.12))
+	end
+end)
